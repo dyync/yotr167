@@ -978,8 +978,25 @@ def vip_ver_change(vip_ver_currently_selected):
     return f'Complex Lines'
 
 
-def vip_settings_change(vip_settings_selected):
-    return f'{vip_settings_selected}'
+def vip_settings_change(req_settings,req_input_path,req_vip_cv2_oil_pinsel,req_vip_cv2_oil_radius,req_vip_cv2_aquarell_pinsel,req_vip_cv2_aquarell_radius,req_vip_cv2_bleistift_pinsel,req_vip_cv2_point_color):
+    if req_settings == "Ölgemalde":
+        res_output,res_text = vip_generate_oil(req_input_path,req_vip_cv2_oil_pinsel,req_vip_cv2_oil_radius)
+        return ['oil', gr.update(visible=True), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), f'{res_output}', f'{res_text}']
+    
+    if req_settings == "Aquarell":
+        res_output,res_text = vip_generate_aquarell(req_input_path,req_vip_cv2_aquarell_pinsel,req_vip_cv2_aquarell_radius)
+        return ['aquarell', gr.update(visible=False), gr.update(visible=True), gr.update(visible=False), gr.update(visible=False), f'{res_output}', f'{res_text}']
+    
+    if req_settings == "Bleistift":
+        res_output,res_text = vip_generate_bleistift(req_input_path,req_vip_cv2_bleistift_pinsel)
+        return ['bleistift', gr.update(visible=False), gr.update(visible=True), gr.update(visible=False), gr.update(visible=False), f'{res_output}', f'{res_text}']
+    
+    if req_settings == "Pointillismus":
+        res_output,res_text = vip_generate_point(req_input_path,req_vip_cv2_point_color)
+        return ['point', gr.update(visible=False), gr.update(visible=True), gr.update(visible=False), gr.update(visible=False), f'{res_output}', f'{res_text}']
+    
+    
+    return ['oil', gr.update(visible=True), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), f'{res_output}', f'{res_text}']
 
 
 def vip_generate(input_path,req_model,req_vers):  
@@ -2989,22 +3006,22 @@ def create_app():
                 with gr.Row(visible=True) as row_vip_input:
                     vip_image_input = gr.Image(value=None, label="Image", show_label=False, type="filepath")
         
-                    vip_image_input_path = gr.Textbox(visible=False)
+                    vip_image_input_path = gr.Textbox(visible=True)
 
                 with gr.Row(visible=False) as row_vip_out:
                     vip_output = gr.Image(value=None, label="Image", show_label=False)
                     vip_output_text = gr.Textbox(value="",visible=False)
                     
-                with gr.Row() as row_video_generate:
+                with gr.Row(visible=False) as row_video_generate:
                     btn_vip_generate = gr.Button("ERSTELLEN", variant="primary")
                     btn_vip_generate_oil = gr.Button("OIL ERSTELLEN", variant="primary")
                     btn_vip_generate_aquarell = gr.Button("AQUARELL ERSTELLEN", variant="primary")
                     btn_vip_generate_bleistift = gr.Button("BLEISTIFT ERSTELLEN", variant="primary")
                     btn_vip_generate_point = gr.Button("POINT ERSTELLEN", variant="primary")
 
-                with gr.Row(visible=True) as row_vip_settings:
-                    vip_settings_dropdown=gr.Dropdown(defaults_frontend['vip_models'], label="Stil", interactive=False)
-                    vip_settings_radio=gr.Radio(defaults_frontend['vip_models'], label="Stil", info="Wähle einen Stil")
+                with gr.Row(visible=False) as row_vip_settings:
+                    vip_settings_dropdown=gr.Dropdown(defaults_frontend['vip_models'], label="Stil", visible=False)
+                    vip_settings_radio=gr.Radio(defaults_frontend['vip_models'], label="Stil")
                     vip_settings_text = gr.Textbox(value="",visible=True)
                     
                 with gr.Row(visible=True) as row_vip_settings_oil:
@@ -3035,14 +3052,31 @@ def create_app():
             
             
             
+        
             
-            vip_settings_dropdown.change(
-                vip_settings_change,
-                vip_settings_dropdown,
-                vip_settings_text
+            vip_image_input.change(
+                lambda: gr.update(visible=True), 
+                None, 
+                row_vip_settings
+            ).then(
+                get_vip_image_path,
+                vip_image_input,
+                vip_image_input_path
             )
-                        
             
+            vip_settings_radio.change(
+                vip_settings_change,
+                [vip_settings_radio,vip_image_input_path,vip_cv2_oil_pinsel,vip_cv2_oil_radius,vip_cv2_aquarell_pinsel,vip_cv2_aquarell_radius,vip_cv2_bleistift_pinsel,vip_cv2_point_color],
+                [vip_settings_text,row_vip_settings_oil,row_vip_settings_aquarell,row_vip_settings_bleistift,row_vip_settings_point,vip_output,vip_output_text]
+            ).then(
+                lambda: gr.update(visible=True), 
+                None, 
+                row_vip_out
+            )
+                
+
+
+
             vip_ver.change(
                 vip_ver_change,
                 vip_ver,
